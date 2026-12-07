@@ -36,7 +36,8 @@ La hiérarchie est reconstituée depuis les champs réels :
 `BuildingInfo.BldNo → RoomInfo.BldNo → RoomInfo.FlrNo → RoomInfo.RoomNo`
 
 - `BldNo = 0` et `FlrNo = 0` sont des identifiants valides.
-- Si `RoomNo` est vide, Appointment PMS vérifie les identifiants legacy `RomID2` puis `RomID`.
+- Si `BuildingInfo` ne contient pas un bâtiment mais que `RoomInfo.BldNo` fournit un identifiant valide, le bâtiment est récupéré avec un nom de repli explicite et un avertissement. Un `BldNo` absent ou invalide entraîne l'exclusion de la chambre.
+- Si `RoomNo` est vide, la ligne est signalée et ignorée : `RomID` et `RomID2` sont des identifiants internes Access, pas des numéros de chambre.
 - Une référence telle que `2-1-12064` signifie bâtiment 2, étage 1, chambre 12064.
 - Un bâtiment présent dans `BuildingInfo` mais sans ligne `RoomInfo` reste visible avec zéro chambre.
 - Une ligne `RoomInfo` sans numéro exploitable est signalée et ignorée ; aucun intervalle de numéros n'est généré.
@@ -64,7 +65,7 @@ Lors d'un nouvel import, les anciens bâtiments/chambres issus de CardLock et le
 1. Vérifier si `BuildingInfo` contient `BldNo = 2`.
 2. Vérifier si `RoomInfo` contient des lignes `BldNo = 2`.
 3. Si le bâtiment existe dans BuildingInfo mais pas dans RoomInfo, le bâtiment sera importé vide : proUSB ne fournit aucune ligne chambre pour lui dans ce fichier.
-4. Si RoomInfo contient des chambres du bâtiment 2, comparer leurs colonnes `RoomNo`, `RomID2`, `RomID`, `BldNo` et `FlrNo` dans l'inventaire. Conserver le MDB source et le rapport pour le diagnostic.
+4. Si RoomInfo contient des chambres du bâtiment 2, vérifier `BldNo`, `FlrNo` et `RoomNo` dans l'inventaire. `RomID` et `RomID2` peuvent être conservés comme identifiants internes, mais ne servent pas à fabriquer un numéro de chambre. Conserver le MDB source et le rapport pour le diagnostic.
 5. Ne pas utiliser GuestInfo pour reconstituer une chambre absente : cela produirait une fausse ressource.
 
 ## Référence technique
