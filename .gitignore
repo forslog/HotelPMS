@@ -1,0 +1,28 @@
+node_modules/
+# Not committed on purpose: a lockfile generated on Windows omits the optional
+# native bindings that Linux CI needs (vite/rolldown, @rolldown/binding-*).
+# npm ci then succeeds but vite crashes with "Cannot find native binding".
+# CI resolves dependencies fresh with `npm install --legacy-peer-deps`.
+package-lock.json
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+MD/session-*.md
+tools/re-proUSB/local.env
+
+.idea/caches/
+
+# Local tool installs (external repos with their own licenses/history; not project source)
+/heretic/
+/freellmapi/
+
+# Supabase CLI local state
+supabase/.temp/
+
+# Agent skills installed locally with `npx skills add` (third-party content, not project source)
+.agents/
+skills-lock.json

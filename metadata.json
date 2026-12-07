@@ -1,0 +1,6 @@
+{
+  "name": "Appointment PMS",
+  "description": "Appointment PMS — hotel and resort property management, reservations, Gantt planning, housekeeping, billing and proUSB lock tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
