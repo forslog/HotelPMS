@@ -6,7 +6,7 @@ Le projet Supabase dédié est `Appointment` (`vkmgakmujipnpjlawjqm`), PostgreSQ
 
 Le schéma public possède 16 tables avec RLS activée. Les entités mutables principales disposent maintenant d'une version serveur et d'un tombstone `deleted_at`, ainsi que d'index de lecture incrémentale par workspace/date/ID. Les types TypeScript sont générés depuis le schéma distant.
 
-**Ce socle n'est pas un moteur de synchronisation.** Dans `AppContext`, les mutations métier restent principalement locales. La présence d'un client Supabase, d'un repository et d'un état réseau ne prouve pas que les données ont été synchronisées.
+**Le moteur bidirectionnel push/pull est implémenté, mais sa couverture métier reste partielle.** `AppContext` raccorde les mutations de réservations et les changements de statut housekeeping à l'Outbox ; le backfill initial pousse également l'établissement, les groupes de ressources, les ressources et les réservations dans l'ordre causal. Les autres domaines ne sont pas tous raccordés. La présence d'un client Supabase ou d'un état réseau ne prouve jamais qu'une opération est synchronisée : seul un ACK serveur vérifié le confirme. La synchronisation Supabase n'est pas la réplication P2P ; aucun transport ou moteur de réplication directe entre appareils n'est actuellement présent dans ce dépôt.
 
 ## Architecture cible
 
@@ -18,19 +18,18 @@ Le schéma public possède 16 tables avec RLS activée. Les entités mutables pr
 - Les tombstones sont conservés jusqu'à confirmation de réplication et respect des règles de rétention.
 - Les conflits sont explicites et résolus selon le domaine ; pas de Last Write Wins sur réservations ou finances.
 
-## Ordre de livraison
+## Ordre de livraison restant
 
-1. Sélecteur et onboarding workspace/établissement, sans sélectionner arbitrairement le premier workspace.
-2. Étendre l'Outbox transactionnelle actuellement activée sur le CRUD des réservations à toutes les entités métier.
-3. Sync Engine : bootstrap, pull incrémental, push, retry/backoff, verrou multi-onglet, curseurs.
-4. Contrats et repositories complets pour guests, bookings, ressources, tâches, stocks, tarifs et audit.
-5. Repository financier pour factures, lignes et paiements, avec immutabilité et idempotence.
-6. Tests multi-workspace RLS, retry, offline/online, suppression, conflit et concurrence.
-7. Extension Facility/Spa/Events/Rentals/Access Control selon les décisions métier validées.
+1. Fermer l'écart de modèle distant `Hotel → Establishment → Floor → Resource` sans inventer de racines ni fusionner les bâtiments CardLock.
+2. Étendre l'Outbox aux mutations complètes des domaines non encore raccordés : tâches, stock, tarifs, factures, paiements et gestion des groupes/ressources hors backfill.
+3. Ajouter une stratégie de conflits métier explicite pour les réservations concurrentes et les opérations financières ; aucune règle Last Write Wins sur ces domaines.
+4. Valider les contraintes, RLS et migrations sur un environnement de développement contrôlé, puis régénérer les types depuis le schéma autoritatif.
+5. Compléter les tests de convergence, retry, offline/online, suppression, concurrence et isolation multi-workspace.
+6. Concevoir puis implémenter séparément le P2P direct entre appareils, avec admission, révocation, récupération et reprise après crash. Le P2P ne doit pas être activé avant validation des invariants critiques.
 
-## Implémentation Outbox livrée — worker push/pull Supabase (bookings + housekeeping resources)
+## Implémentation Outbox livrée — moteur push/pull partiel
 
-La base IndexedDB est passée en version 5 (`outbox`, `tombstones`, `workspaceEntities`, `issuedCards`, `resourceGroups`). La mise à niveau crée les stores Outbox vides : aucune donnée de démonstration n'est mise en file.
+La base IndexedDB est en version 7 (`outbox`, `tombstones`, `workspaceEntities`, `issuedCards`, `resourceGroups`, `eventLogs` et migrations de réservation). La mise à niveau crée les stores Outbox vides : aucune donnée de démonstration n'est mise en file.
 
 - `putWithOutbox` et `deleteWithOutbox` englobent l'instantané local workspace-scoped, l'événement Outbox et le tombstone dans une seule transaction IndexedDB.
 - Le moteur bidirectionnel (`src/services/supabase/supabaseSync.ts`) exécute automatiquement (démarrage, reconnexion `online`, focus/visibilité, intervalle périodique, debounce post-mutation) ou sur clic **« Forcer sync »** :
@@ -38,7 +37,7 @@ La base IndexedDB est passée en version 5 (`outbox`, `tombstones`, `workspaceEn
   2. Le pull du snapshot workspace Supabase suivi d'un merge protégé contre la résurrection de tombstones et l'écrasement d'upserts Outbox encore en attente (y compris ceux en backoff).
   3. Un statut strictement fondé sur les preuves (`cloudSyncStatus` dans `TopBar` et `CloudConfigPanel`) : jamais `Synchronisé` tant qu'un événement Outbox reste `pending` ou en erreur.
 
-**Limites restantes :** les créations/éditions complètes de tâches, articles de stock, tarifs dynamiques, factures et nouveaux groupes/chambres hors CardLock/housekeeping ne sont pas encore toutes raccordées à `putWithOutbox` ; la hiérarchie relationnelle distante `Hotel → Establishment → Floor → Resource` reste documentée comme écart non résolu dans `docs/DATA_CONTRACT.md` §7.
+**Limites restantes :** les créations/éditions complètes de tâches, articles de stock, tarifs dynamiques, factures et paiements ne sont pas encore toutes raccordées à `putWithOutbox`. Le backfill initial des établissements, groupes, ressources et réservations ne signifie pas que tous leurs CRUD sont synchronisés. La hiérarchie relationnelle distante `Hotel → Establishment → Floor → Resource` reste un écart non résolu dans `docs/DATA_CONTRACT.md` §7. Le P2P direct n'est pas implémenté ; il ne faut pas confondre le moteur Supabase avec une réplication LAN.
 ## Contraintes de sécurité et de cohérence
 
 - Toutes les requêtes distantes doivent inclure le workspace ciblé ; RLS demeure la frontière de sécurité.
