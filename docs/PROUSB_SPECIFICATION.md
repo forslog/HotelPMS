@@ -16,7 +16,7 @@
 | **Interface** | USB HID, Usage Page `0x85FF` (Vendor Defined), Rapport 65 octets |
 | **Support de données** | Cartes MIFARE 1K (RFID 13.56 MHz, 16 octets par secteur) |
 | **Serrure** | Serrure électronique d'hôtel avec pêne dormant, mémoire audit 33 slots |
-| **Base de données** | Microsoft Access (Jet DB), fichier `CardLock.mdb`, mot de passe `pradlock` |
+| **Base de données** | Microsoft Access (Jet DB), fichier `CardLock.mdb`, mot de passe `[REDACTED]` |
 
 ### 1.2 Architecture logicielle originale
 
@@ -184,7 +184,7 @@ etc.) ne sont pas concernés : le motif est cherché n'importe où dans le rappo
 ```
 Provider: Microsoft.Jet.OLEDB.4.0 (ou Microsoft.ACE.OLEDB.12.0)
 Data Source: C:\Program Files (x86)\ProUSB SOFTWARE\proUSBHotelLockSystem\CardLock.mdb
-Jet OLEDB:Database Password: pradlock
+Jet OLEDB:Database Password: [REDACTED]
 ```
 
 > **Attention — virtualisation UAC.** `CardLock.exe` est un binaire 32 bits sans
@@ -1156,7 +1156,7 @@ Dans la reconstruction React, **ce bridage est supprimé** — l'accès à l'enc
 
 ### 18.2 Accès à la base de données
 
-- Mot de passe MDB : `pradlock` (récupéré par RE)
+- Mot de passe MDB : `[REDACTED]` (récupéré par RE)
 - En production, utiliser un backend Node.js/Electron avec OLEDB
 - Ne jamais exposer le mot de passe dans le code client
 
@@ -1171,7 +1171,7 @@ Dans la reconstruction React, **ce bridage est supprimé** — l'accès à l'enc
 ## 19. Références
 
 - **Logiciel original** : `C:\Program Files (x86)\ProUSB SOFTWARE\proUSBHotelLockSystem\`
-- **Base de données** : `CardLock.mdb` (Access/Jet, password: `pradlock`)
+- **Base de données** : `CardLock.mdb` (Access/Jet, password: `[REDACTED]`)
 - **Configuration** : `System.ini`, `Reg.ini`
 - **DLLs** : `Mwic_32.dll`, `d12c.dll`, `d12.dll`, `proRFL.dll`
 - **Encodeur** : proUSB-TEMIC (Reader_0000016), VID 0x9915, PID 0x1116
@@ -1241,7 +1241,7 @@ Dans la reconstruction React, **ce bridage est supprimé** — l'accès à l'enc
 
 | Paramètre | Valeur | Description |
 |-----------|--------|-------------|
-| Mot de passe MDB | pradlock | Mot de passe de la base Access |
+| Mot de passe MDB | [REDACTED] | Mot de passe de la base Access |
 | Provider | Jet 4.0 / ACE 12.0 | Fournisseur OLEDB |
 | Tables métier | 10 | BuildingInfo, RoomInfo, GuestInfo, CardInfo, RecordOpen, Dai, RegInfo, OperatorInfo, CaoZuoInfo, LogInfo |
 | Taille max carte | 16 octets | Données encodées par carte |
