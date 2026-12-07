@@ -2,23 +2,23 @@
 
 <img src="./docs/assets/appointment-pms-banner.svg" width="100%" alt="Appointment PMS — Hotel and Resort Management" />
 
-<a href="https://github.com/Connacri/Appointment">
+<a href="https://github.com/forslog/HotelPMS">
   <img src="https://readme-typing-svg.demolab.com?font=Plus+Jakarta+Sans&weight=600&size=20&duration=2800&pause=900&color=2563EB&center=true&vCenter=true&width=760&lines=Planifier+les+s%C3%A9jours+avec+une+timeline+Gantt;Piloter+les+op%C3%A9rations+h%C3%B4teli%C3%A8res+au+m%C3%AAme+endroit;G%C3%A9rer+les+r%C3%A9servations%2C+les+%C3%A9quipes+et+les+revenus;Connecter+les+serrures+proUSB+et+les+cartes+clients" alt="Animated Appointment PMS feature highlights" />
 </a>
 
 <br />
 
-[![Build & Deploy](https://img.shields.io/github/actions/workflow/status/Connacri/Appointment/release-and-deploy.yml?branch=main&label=build%20%26%20deploy&logo=githubactions)](https://github.com/Connacri/Appointment/actions/workflows/release-and-deploy.yml)
-[![Version](https://img.shields.io/badge/version-1.2.0-2563EB?logo=semver)](https://github.com/Connacri/Appointment/releases)
+[![Build & Deploy](https://img.shields.io/github/actions/workflow/status/Connacri/Appointment/release-and-deploy.yml?branch=main&label=build%20%26%20deploy&logo=githubactions)](https://github.com/forslog/HotelPMS/actions/workflows/release-and-deploy.yml)
+[![Version](https://img.shields.io/badge/version-1.2.0-2563EB?logo=semver)](https://github.com/forslog/HotelPMS/releases)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Capacitor](https://img.shields.io/badge/Capacitor-8-119EFF?logo=capacitor&logoColor=white)](https://capacitorjs.com/)
-[![Languages](https://img.shields.io/badge/Languages-FR%20%7C%20EN%20%7C%20AR-0F766E)](https://github.com/Connacri/Appointment)
+[![Languages](https://img.shields.io/badge/Languages-FR%20%7C%20EN%20%7C%20AR-0F766E)](https://github.com/forslog/HotelPMS)
 
 **Un PMS hôtelier et resort conçu pour centraliser les réservations et les opérations quotidiennes.**
 
-[Application Web](https://connacri.github.io/Appointment/) · [Téléchargements](https://github.com/Connacri/Appointment/releases) · [Signaler un problème](https://github.com/Connacri/Appointment/issues)
+[Application Web](https://forslog.github.io/HotelPMS/) · [Téléchargements](https://github.com/forslog/HotelPMS/releases) · [Signaler un problème](https://github.com/forslog/HotelPMS/issues)
 
 </div>
 
@@ -90,11 +90,11 @@ QR) ne sont téléchargées qu'au premier usage. Voir [docs/ARCHITECTURE.md](./d
 
 ### État des données et synchronisation
 
-Appointment PMS est **offline-first** : IndexedDB reste la source de vérité locale. Le client Supabase et le schéma distant du projet Appointment sont présents (PostgreSQL 17, 16 tables publiques avec RLS activé). Le contexte workspace et l'Outbox transactionnelle sont partiellement raccordés au CRUD des réservations. En revanche, le worker réseau de push/pull n'est pas encore livré : les événements Outbox peuvent donc rester en attente. La présence du client, du schéma ou d'un indicateur réseau ne signifie pas que les données sont synchronisées. Les autres domaines métier ne sont pas encore tous raccordés. Voir [SUPABASE_SYNC_PLAN.md](./docs/SUPABASE_SYNC_PLAN.md) pour l'état exact.
+Appointment PMS est **offline-first** : IndexedDB reste la source de vérité locale et les mutations hors ligne sont placées dans une Outbox durable. Le moteur Supabase bidirectionnel push/pull est présent : il traite les opérations dans l'ordre causal, applique les reprises avec backoff, fusionne les données distantes sans ressusciter les suppressions locales et ne marque une opération comme synchronisée qu'après un accusé serveur vérifié. Une opération en attente ou en échec n'est jamais présentée comme synchronisée. Cette synchronisation Supabase n'est pas le protocole P2P : le chantier de réplication directe entre appareils reste distinct et n'est pas déclaré livré. Les domaines effectivement couverts et leurs limites sont détaillés dans [docs/DATA_CONTRACT.md](./docs/DATA_CONTRACT.md) et [docs/SUPABASE_SYNC_PLAN.md](./docs/SUPABASE_SYNC_PLAN.md).
 
 ### Import de la base proUSB CardLock
 
-L'import de `CardLock.mdb` est une lecture de la base historique proUSB. Les bâtiments proviennent de `BuildingInfo` et les chambres de `RoomInfo` ; les séjours `GuestInfo` ne sont associés qu'à une chambre existante avec une référence bâtiment/étage/numéro non ambiguë et des dates valides. Les cartes (`CardInfo`, `Dai`), les ouvertures (`RecordOpen`), les opérateurs et les journaux sont des domaines distincts. Les chambres de démonstration sont écartées lors d'un import réel ; aucune chambre, aucun étage ni aucun tarif par défaut ne doit être inventé. `BldNo = 0` et `FlrNo = 0` sont des identifiants valides ; si `RoomNo` est vide, le parseur examine `RomID2` puis `RomID`. Consultez [l'analyse du schéma CardLock](./docs/CARDLOCK_DATABASE_ANALYSIS.md), le [tutoriel d'import détaillé](./docs/PROUSB_MDB_IMPORT_GUIDE.md) et le tutoriel intégré au Centre d'aide.
+L'import de `CardLock.mdb` est une lecture de la base historique proUSB. Les bâtiments proviennent de `BuildingInfo` et les chambres de `RoomInfo` ; les séjours `GuestInfo` ne sont associés qu'à une chambre existante avec une référence bâtiment/étage/numéro non ambiguë et des dates valides. Les cartes (`CardInfo`, `Dai`), les ouvertures (`RecordOpen`), les opérateurs et les journaux sont des domaines distincts. Les chambres de démonstration sont écartées lors d'un import réel ; aucune chambre, aucun étage ni aucun tarif par défaut ne doit être inventé. `BldNo = 0` et `FlrNo = 0` sont des identifiants valides. Un bâtiment absent de `BuildingInfo` peut être récupéré uniquement si `RoomInfo.BldNo` apporte une preuve source valide. Si `RoomNo` est vide, la ligne est ignorée : `RomID` et `RomID2` sont des identifiants internes Access et ne sont jamais transformés en numéros de chambre. Consultez [l'analyse du schéma CardLock](./docs/CARDLOCK_DATABASE_ANALYSIS.md), le [tutoriel d'import détaillé](./docs/PROUSB_MDB_IMPORT_GUIDE.md) et le tutoriel intégré au Centre d'aide.
 
 ## Outils IA de développement
 
@@ -111,7 +111,7 @@ Le dépôt fournit une configuration MCP Supabase project-scoped en lecture seul
 ### Installation
 
 ```bash
-git clone https://github.com/Connacri/Appointment.git
+git clone https://github.com/forslog/HotelPMS.git
 cd Appointment
 npm install
 ```
@@ -157,9 +157,9 @@ La signature de production dépend des secrets et variables configurés dans Git
 
 ## Déploiement et téléchargements
 
-- **Web** : [ouvrir Appointment PMS](https://connacri.github.io/Appointment/)
-- **Android / Windows** : consulter la [page des Releases](https://github.com/Connacri/Appointment/releases).
-- **CI/CD** : suivre les [workflows GitHub Actions](https://github.com/Connacri/Appointment/actions).
+- **Web** : [ouvrir Appointment PMS](https://forslog.github.io/HotelPMS/)
+- **Android / Windows** : consulter la [page des Releases](https://github.com/forslog/HotelPMS/releases).
+- **CI/CD** : suivre les [workflows GitHub Actions](https://github.com/forslog/HotelPMS/actions).
 
 Les artefacts de release utilisent le préfixe `Appointment-PMS` et la version du tag, par exemple `Appointment-PMS-vX.Y.Z.apk`, `Appointment-PMS-vX.Y.Z.aab` et `Appointment-PMS-Setup-vX.Y.Z.exe`. Le package Android historique `com.planning.oran` reste inchangé pour préserver l'identité de l'application déjà publiée sur Google Play.
 
@@ -168,7 +168,7 @@ Les artefacts de release utilisent le préfixe `Appointment-PMS` et la version d
 - Les données de réservation et les informations personnelles doivent être traitées comme des données sensibles.
 - Ne commitez jamais de secrets, clés privées, mots de passe ou fichiers de données clients.
 - Les clés privilégiées ne doivent jamais être intégrées dans le bundle Web ou l'application mobile.
-- Consultez la [politique de confidentialité](https://connacri.github.io/Appointment/privacy/) et la [procédure de suppression de compte](https://connacri.github.io/Appointment/delete-account/).
+- Consultez la [politique de confidentialité](https://forslog.github.io/HotelPMS/privacy/) et la [procédure de suppression de compte](https://forslog.github.io/HotelPMS/delete-account/).
 
 ## Documentation du dépôt
 
@@ -190,7 +190,7 @@ Les artefacts de release utilisent le préfixe `Appointment-PMS` et la version d
 
 ## Contribution
 
-Les contributions et retours sont les bienvenus. Pour signaler un bug ou proposer une amélioration, ouvrez une [issue](https://github.com/Connacri/Appointment/issues) en précisant les étapes pour reproduire le problème, le résultat attendu et le résultat obtenu.
+Les contributions et retours sont les bienvenus. Pour signaler un bug ou proposer une amélioration, ouvrez une [issue](https://github.com/forslog/HotelPMS/issues) en précisant les étapes pour reproduire le problème, le résultat attendu et le résultat obtenu.
 
 ---
 
@@ -198,7 +198,7 @@ Les contributions et retours sont les bienvenus. Pour signaler un bug ou propose
 
 **Appointment PMS — Simplifier la gestion, fluidifier les séjours.**
 
-<a href="https://github.com/Connacri/Appointment">GitHub Repository</a> · <a href="https://github.com/Connacri/Appointment/releases">Releases</a>
+<a href="https://github.com/forslog/HotelPMS">GitHub Repository</a> · <a href="https://github.com/forslog/HotelPMS/releases">Releases</a>
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,55:1D4ED8,100:0F172A&height=100&section=footer" width="100%" alt="" />
 
